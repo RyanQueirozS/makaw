@@ -7,9 +7,13 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <glad/glad.h>
-#include <GL/gl.h>
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
 #include <GLFW/glfw3.h>
+#else
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+#endif
 
 GLFWwindow *window;
 
@@ -24,20 +28,30 @@ unsigned int shader_program;
 uint64_t ibo_capacity = 1024, vbo_capacity = 1024 / 6;
 uint64_t ibo_current_count = 0, vbo_current_count = 0;
 
-const char *const V_SHADER_SOURCE =
+const char *V_SHADER_SOURCE =
+#ifdef __EMSCRIPTEN__
+    "#version 300 es\n"
+    "precision highp float;\n"
+#else
     "#version 330 core\n"
+#endif
     "layout (location = 0) in vec3 aPos;\n"
     "void main()\n"
     "{\n"
-    "    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+    "    gl_Position = vec4(aPos, 1.0);\n"
     "}\n";
 
 const char *const F_SHADER_SOURCE =
+#ifdef __EMSCRIPTEN__
+    "#version 300 es\n"
+    "precision highp float;\n"
+#else
     "#version 330 core\n"
+#endif
     "out vec4 FragColor;\n"
     "void main()\n"
     "{\n"
-    "    FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
+    "    FragColor = vec4(1.0, 0.5, 0.2, 1.0);\n"
     "}\n";
 
 // Internal

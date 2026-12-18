@@ -4,9 +4,13 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <glad/glad.h>
-#include <GL/gl.h>
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
 #include <GLFW/glfw3.h>
+#else
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+#endif
 
 // Internal
 
@@ -15,20 +19,32 @@ void log_opengl_shader(uint32_t shader_id);
 // Header implementation
 void *mkwcore_init_windowing(int width, int height, const char *title,
                              void *monitor, void *share) {
-        glfwInit();
+        if (!glfwInit()) {
+                return NULL;
+        }
+
+#ifdef __EMSCRIPTEN__
+        glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#else
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#endif
+
         // glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
         return glfwCreateWindow(width, height, title, monitor, share);
 }
 
 MakawStatus mkwcore_init_graphics_lib() {
+#ifndef __EMSCRIPTEN__
         if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-                printf("Failed to initialize GLAD");
+                printf("Failed to initialize GLAD\n");
                 return MAKAW_FAILURE;
         }
+#endif
         return MAKAW_SUCCESS;
 }
 

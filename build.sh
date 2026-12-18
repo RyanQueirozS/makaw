@@ -1,10 +1,10 @@
 #!/bin/sh
 
 gcc \
-src/main.c src/makaw.c src/mkwcore.c \
-src/vendor/src/glad.c \
+src/makaw.c src/mkwcore.c \
+./vendor/src/glad.c \
 -o libmakaw.so \
--I./src/vendor/include/ \
+-I./vendor/include/ \
 -I./include/ \
 -lglfw \
 -lGL \
