@@ -1,9 +1,11 @@
 #!/bin/sh
 
+mkdir build
+
 gcc \
 src/makaw.c src/mkwcore.c \
 ./vendor/src/glad.c \
--o libmakaw.so \
+-o build/libmakaw.so \
 -I./vendor/include/ \
 -I./include/ \
 -lglfw \

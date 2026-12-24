@@ -10,23 +10,30 @@
 #ifdef __EMSCRIPTEN__
 #include <GLES3/gl3.h>
 #include <GLFW/glfw3.h>
+#include <emscripten/emscripten.h>
 #else
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #endif
 
-GLFWwindow *window;
+static GLFWwindow *window;
 
-unsigned int vbo;
-unsigned int ibo;
-unsigned int vao;
+static unsigned int vbo;
+static unsigned int ibo;
+static unsigned int vao;
 
-unsigned int vertex_shader;
-unsigned int fragment_shader;
-unsigned int shader_program;
+static unsigned int vertex_shader;
+static unsigned int fragment_shader;
+static unsigned int shader_program;
 
-uint64_t ibo_capacity = 1024, vbo_capacity = 1024 / 6;
-uint64_t ibo_current_count = 0, vbo_current_count = 0;
+static uint64_t ibo_capacity = 1024, vbo_capacity = 1024 / 6;
+static uint64_t ibo_current_count = 0, vbo_current_count = 0;
+
+static MakawLoopFunc loop_func = NULL;
+static bool is_running = false;
+#ifdef __EMSCRIPTEN__
+static bool is_loop_registered = false;
+#endif
 
 const char *V_SHADER_SOURCE =
 #ifdef __EMSCRIPTEN__
@@ -103,8 +110,38 @@ void makaw_exit() {
         glfwTerminate();
 }
 
-MakawStatus makaw_is_running() {
-        return !glfwWindowShouldClose(window);
+void makaw_set_loop_func(MakawLoopFunc _loop_func) {
+        loop_func = _loop_func;
+}
+
+bool makaw_start_loop() {
+        if (!loop_func || is_running) {
+                return false;
+        }
+#ifdef __EMSCRIPTEN__
+        if (is_loop_registered) {
+                emscripten_resume_main_loop();
+                return true;
+        }
+        emscripten_set_main_loop(loop_func, 0, 1);
+        is_loop_registered = true;
+#else
+        while (is_running) {
+                loop_func();
+        }
+#endif
+        return true;
+}
+
+bool makaw_pause_loop() {
+        if (!loop_func) {
+                return false;
+        }
+#ifdef __EMSCRIPTEN__
+        emscripten_pause_main_loop();
+#endif
+        is_running = false;
+        return true;
 }
 
 void makaw_clear() {
